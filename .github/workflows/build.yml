@@ -1,5 +1,7 @@
 name: Build APK
 on: [push, workflow_dispatch]
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -10,7 +12,14 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: "8.7" }
       - run: gradle assembleDebug
+      - run: cp app/build/outputs/apk/debug/app-debug.apk DocReader.apk
       - uses: actions/upload-artifact@v4
         with:
           name: DocReader-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: DocReader.apk
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest DocReader.apk --title "Doc Reader (latest build)" --notes "Built from ${GITHUB_SHA}"
